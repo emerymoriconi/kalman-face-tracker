@@ -69,7 +69,7 @@ class FaceTracker:
     max_miss -- quantos quadros seguidos sem medicao sao tolerados
     """
 
-    def __init__(self, Sigma_m, q: float = 1.0, max_miss: int = 30, limiar_gate: float = LIMIAR_GATE):
+    def __init__(self, Sigma_m, q: float = 100.0, max_miss: int = 30, limiar_gate: float = LIMIAR_GATE):
         self.kf = KalmanFilter(montar_D(), montar_M(), montar_Sigma_d(q), Sigma_m)
         self.max_miss = max_miss
         self.limiar_gate = limiar_gate

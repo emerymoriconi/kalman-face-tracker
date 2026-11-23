@@ -190,6 +190,25 @@ _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o qu
   - `Sigma_m` padrão provisório = `diag(25, 25)` (≈5 px de desvio) até termos o valor
     medido com `estimate_sigma_m.py`.
   - O cascade fica em `src/data/haarcascade_frontalface_default.xml` (não em `src/`).
+  - Câmeras na máquina da dupla: índice 0 = do notebook (escura, não detecta o rosto);
+    **índice 1 = USB (usar esta)**: `python main.py --source 1`,
+    `python record.py nome.mp4 --camera 1`.
+  - Webcam aberta com **DirectShow** no Windows (`backend_camera()` em `io_utils.py`):
+    o padrão MSMF levou 88 s para abrir a câmera USB, o DirectShow ~1 s. `record.py`
+    agora também usa `abrir_fonte`. Com DirectShow a câmera informa FPS = 0, então o
+    `record.py` grava o arquivo marcado como 30 FPS; a câmera entregou ~25 quadros/s
+    no teste (pouca luz). Não afeta o filtro (Δt = 1 quadro).
+  - **q padrão = 100** (`main.py --q` e `FaceTracker`). Motivo: no primeiro vídeo real
+    (`videos/teste.mp4`, câmera USB, 620 quadros), com q = 1 o gate rejeitou 78 detecções
+    verdadeiras no movimento brusco: a predição seguiu com a velocidade antiga, saiu da
+    imagem, e a trilha só voltou ao rosto ao ser descartada após max_miss. Rejeitadas no
+    mesmo vídeo: q=0.01 → 119, q=1 → 78, q=10 → 31, q=100 → 2. Tremor no trecho parado
+    (cru 1,42 px): 0,45 / 0,65 / 0,86 / 1,11 px. O código continua seguindo o enunciado;
+    a falha com q pequeno vira material do experimento (ii). Números de checagem, sem
+    referência manual e com Σm provisório — não são os resultados finais.
+  - Nesse vídeo, nos ~2 s iniciais parados: var(cx) ≈ 2,9 e var(cy) ≈ 0,6 px², bem
+    abaixo do Σm provisório (25). Valor definitivo sai do `parado.mp4`.
+  - **Commits:** a usuária faz os commits ela mesma; não commitar.
 - O que funciona (Fase 2):
   - `src/detector.py`: classe `FaceDetector` (`detect(frame) -> [(x,y,w,h), ...]`,
     `centro(caixa) -> (cx, cy)`), usando `cv2.CascadeClassifier`.

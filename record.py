@@ -13,6 +13,8 @@ from pathlib import Path
 
 import cv2
 
+from src.io_utils import abrir_fonte
+
 LARGURA, ALTURA = 640, 480
 PASTA_VIDEOS = Path(__file__).resolve().parent / "videos"
 
@@ -21,11 +23,7 @@ def gravar(nome_arquivo: str, duracao_s: float | None, indice_camera: int) -> No
     PASTA_VIDEOS.mkdir(exist_ok=True)
     caminho_saida = PASTA_VIDEOS / nome_arquivo
 
-    captura = cv2.VideoCapture(indice_camera)
-    captura.set(cv2.CAP_PROP_FRAME_WIDTH, LARGURA)
-    captura.set(cv2.CAP_PROP_FRAME_HEIGHT, ALTURA)
-    if not captura.isOpened():
-        raise RuntimeError(f"Nao foi possivel abrir a camera {indice_camera}")
+    captura = abrir_fonte(str(indice_camera))  # 640x480, abertura rapida no Windows
 
     fps = captura.get(cv2.CAP_PROP_FPS) or 30.0
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")

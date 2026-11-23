@@ -33,7 +33,7 @@ def ler_argumentos() -> argparse.Namespace:
     """Define e le os argumentos da linha de comando."""
     p = argparse.ArgumentParser(description="Rastreamento de rosto com filtro de Kalman.")
     p.add_argument("--source", default="0", help="indice da webcam (ex.: 0) ou caminho de um video")
-    p.add_argument("--q", type=float, default=1.0, help="intensidade do ruido de processo (Sigma_d)")
+    p.add_argument("--q", type=float, default=100.0, help="intensidade do ruido de processo (Sigma_d)")
     p.add_argument("--max-miss", type=int, default=30, help="quadros tolerados sem medicao")
     p.add_argument("--sigma-m", type=float, nargs=2, default=SIGMA_M_PADRAO,
                    metavar=("VAR_X", "VAR_Y"), help="variancias do ruido de medicao (px^2)")
