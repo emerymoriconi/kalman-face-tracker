@@ -128,7 +128,7 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 
 - [x] **Fase 1** — Estrutura do repo, `requirements.txt`, `kalman.py`, testes em `tests/`, `validate_cv2.py`.
 - [x] **Fase 2** — `detector.py`, `record.py`, `estimate_sigma_m.py`.
-- [ ] **Fase 3** — `tracker.py` (gating, misses, reinicialização) + `main.py` com webcam e vídeo.
+- [x] **Fase 3** — `tracker.py` (gating, misses, reinicialização) + `main.py` com webcam e vídeo.
 - [ ] **Fase 4** — `viz.py`: cores, trajetória, elipse do gate, "no escuro", FPS, recorte automático lado a lado.
 - [ ] **Fase 5** — Log CSV, `annotate.py`, `experiments.py` com métricas, gráficos e tabelas.
 - [ ] **Fase 6** — README completo (instalação, como rodar com vídeo, como reproduzir os experimentos).
@@ -152,11 +152,48 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 
 _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o que falta, decisões tomadas e valores de parâmetros escolhidos.)_
 
-- Fase atual: 2 concluída. Pronta para iniciar a Fase 3.
+- Fase atual: 3 concluída. Pronta para iniciar a Fase 4 (aguardando OK).
+- Ambiente: usar o venv (`source .venv/Scripts/activate` no Bash). Testes: `python -m pytest -q`.
+- O que funciona (Fase 3):
+  - `src/tracker.py`: classe `FaceTracker(Sigma_m, q, max_miss, limiar_gate)` com
+    `passo(caixas) -> dict` (chaves: `estado`, `caixa`, `aceita`, `d2`, `mu_pred`, `S`,
+    `mu`, `misses`). Funções soltas e testáveis: `covariancia_inovacao`,
+    `distancia_mahalanobis2`, `escolher_medicao`, `maior_caixa`. Constantes
+    `LIMIAR_GATE = 9.21`, `SEM_TRILHA`/`RASTREANDO`/`NO_ESCURO`.
+  - `src/io_utils.py`: `abrir_fonte(fonte)` (webcam "0" em 640x480, ou arquivo).
+    Gravação de vídeo e log CSV entram aqui nas Fases 4/5.
+  - `main.py`: `--source`, `--q`, `--max-miss`, `--sigma-m VAR_X VAR_Y`, `--no-display`.
+    Desenho mínimo (caixa azul, ponto vermelho μ⁻, ponto laranja μ, texto do estado /
+    `SEM MEDICAO (k/max)`, FPS). Ao final imprime quadros por estado e FPS médio.
+    Ainda não tem `--save`/`--log` (Fases 4/5).
+  - `tests/test_tracker.py`: 8 testes (d² contra conta manual, escolha do menor d² + gate,
+    início na maior caixa, sem detecção, rejeição fora do gate com μ = μ⁻, seguir rosto em
+    movimento, oclusão > max_miss descarta e reinicia, recuperação após oclusão curta).
+    Total do projeto: 17 testes passando.
+  - Teste de ponta a ponta com vídeo sintético (rosto desenhado andando, 150 quadros,
+    oclusão nos quadros 60–79; script só no scratchpad, não versionado): o Haar detectou o
+    desenho em todos os 130 quadros visíveis; o rastreador ficou 20 quadros `no_escuro` e
+    reaceitou a 1ª medição pós-oclusão no gate; com `--max-miss 10` descartou a trilha e
+    reiniciou. 39–50 FPS com `--no-display`. A janela com `imshow` não foi testada aqui.
+    (São números de checagem, não resultados de experimento.)
+- Decisões (Fase 3):
+  - **OpenCV fixado em `>=4.8,<5`** no `requirements.txt`: o venv tinha instalado o
+    OpenCV 5.1, que removeu `cv2.CascadeClassifier` do pacote principal. Venv agora com
+    `opencv-python==4.11.0.86` (mesma versão do Python do sistema).
+  - Início de trilha: usa a **maior** caixa detectada (provavelmente o rosto principal);
+    nesse quadro não há predição nem gate (`d2 = None`, `aceita = True`).
+  - Semântica de `max_miss`: até `max_miss` quadros seguidos só com predição são aceitos;
+    na falha número `max_miss + 1` a trilha é descartada (estado `sem_trilha`), e a
+    próxima detecção reinicializa. Uma detecção fora do gate conta como falha.
+  - `caixa` no resultado é a candidata de menor d² mesmo quando rejeitada (para o log
+    mostrar detecções fora do gate).
+  - `Sigma_m` padrão provisório = `diag(25, 25)` (≈5 px de desvio) até termos o valor
+    medido com `estimate_sigma_m.py`.
+  - O cascade fica em `src/data/haarcascade_frontalface_default.xml` (não em `src/`).
 - O que funciona (Fase 2):
   - `src/detector.py`: classe `FaceDetector` (`detect(frame) -> [(x,y,w,h), ...]`,
     `centro(caixa) -> (cx, cy)`), usando `cv2.CascadeClassifier`.
-  - `src/haarcascade_frontalface_default.xml`: cascade copiado do próprio OpenCV para
+  - `src/data/haarcascade_frontalface_default.xml`: cascade copiado do próprio OpenCV para
     dentro do repo (ver decisão abaixo — necessário por um bug de ambiente).
   - `record.py`: CLI para gravar vídeo 640x480 da webcam em `videos/`
     (`python record.py nome.mp4 [--duracao S] [--camera I]`). Não pôde ser testado de
@@ -201,6 +238,6 @@ _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o qu
     `[px, py, vx, vy]` (blocos não-adjacentes: índices (0,2) para x, (1,3) para y).
   - Ambiente não tem `scipy`/`matplotlib` instalados ainda (só serão necessários na
     Fase 5); `numpy`, `cv2`, `pytest`, `pandas` já confirmados disponíveis.
-- Pendências: `tracker.py` (gating, misses, reinicialização) + `main.py` com webcam e
-  vídeo (Fase 3). Quando a dupla tiver webcam disponível: gravar `parado.mp4` e rodar
+- Pendências: Fase 4 (`viz.py`: trajetória, elipse do gate a partir de `S`, caixa
+  tracejada no escuro, recorte automático lado a lado; `--save`). Quando a dupla tiver webcam disponível: gravar `parado.mp4` e rodar
   `estimate_sigma_m.py` de verdade para obter o `Sigma_m` real a usar no filtro.
