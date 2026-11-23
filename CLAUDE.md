@@ -129,7 +129,7 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 - [x] **Fase 1** — Estrutura do repo, `requirements.txt`, `kalman.py`, testes em `tests/`, `validate_cv2.py`.
 - [x] **Fase 2** — `detector.py`, `record.py`, `estimate_sigma_m.py`.
 - [x] **Fase 3** — `tracker.py` (gating, misses, reinicialização) + `main.py` com webcam e vídeo.
-- [ ] **Fase 4** — `viz.py`: cores, trajetória, elipse do gate, "no escuro", FPS, recorte automático lado a lado.
+- [x] **Fase 4** — `viz.py`: cores, trajetória, elipse do gate, "no escuro", FPS, recorte automático lado a lado.
 - [ ] **Fase 5** — Log CSV, `annotate.py`, `experiments.py` com métricas, gráficos e tabelas.
 - [ ] **Fase 6** — README completo (instalação, como rodar com vídeo, como reproduzir os experimentos).
 - [ ] **Extras** — estado de 8 dimensões; predição k quadros à frente; comparação opcional com CSRT.
@@ -152,8 +152,41 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 
 _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o que falta, decisões tomadas e valores de parâmetros escolhidos.)_
 
-- Fase atual: 3 concluída. Pronta para iniciar a Fase 4 (aguardando OK).
-- Ambiente: usar o venv (`source .venv/Scripts/activate` no Bash). Testes: `python -m pytest -q`.
+- Fase atual: 4 concluída. Pronta para iniciar a Fase 5 (aguardando OK).
+- Ambiente: usar o venv (`source .venv/Scripts/activate` no Bash). Testes: `python -m pytest -q`
+  (22 passando).
+- O que funciona (Fase 4):
+  - `src/viz.py`: `montar_tela(...)` devolve a imagem 1280x480 lado a lado (quadro anotado
+    | recorte automático). Funções: `elipse_do_gate` (autovalores/autovetores de S,
+    semi-eixos `sqrt(9.21·λ)`), `retangulo_tracejado`, `desenhar_deteccoes` (todas as
+    caixas em azul; a aceita com traço grosso), `desenhar_gate` (μ⁻ e elipse em vermelho),
+    `desenhar_estimativa` (trajetória + μ + caixa em laranja; tracejada no escuro),
+    `desenhar_textos` (RASTREANDO / `SEM MEDICAO (k/max)` / SEM TRILHA, FPS, q, d², legenda),
+    `janela_de_recorte` + `recorte_automatico` (zoom fixo `ZOOM = 1.5`, centrado em μ,
+    empurrado para dentro da imagem; sem trilha → quadro inteiro).
+  - `main.py`: novos `--save arquivo.mp4` (grava a tela lado a lado), `--trajetoria N`
+    (padrão 40), `--escala-deteccao` (padrão 0.5). FPS agora mede o laço inteiro
+    (detecção + filtro + desenho). Trajetória é zerada quando a trilha é descartada.
+  - `src/io_utils.py`: `abrir_gravador`, `fps_da_fonte` (30 se a fonte não informar).
+  - `FaceTracker` agora devolve também `tamanho` = (w, h) da última caixa aceita (o filtro
+    4D não estima tamanho; usado só para desenhar a caixa laranja).
+  - `tests/test_viz.py`: 5 testes (semi-eixos da elipse com S diagonal, borda da elipse
+    com d² = 9.21 para S inclinada, recorte centrado/empurrado para dentro, tela 1280x480
+    em todos os estados, `tamanho` mantido no escuro).
+- Decisões (Fase 4):
+  - **Detector roda no quadro reduzido à metade** (`FaceDetector(escala=0.5)`): em
+    `teste.mp4` a detecção foi de 63,6 → 16,8 ms/quadro; com desenho + gravação o
+    `main.py` foi de ~12–16 FPS para ~38–42 FPS. Custo: 552 em vez de 567 quadros com
+    detecção; centro difere ~2 px da resolução cheia; menor rosto detectável 60x60 px.
+    Efeito visto: na oclusão longa com a mão (quadros ~491–550) a escala cheia ainda
+    achava o rosto entre os dedos às vezes; com 0.5 não, a oclusão passa de 30 quadros e
+    a trilha é descartada (26 quadros `sem_trilha`), como manda a regra do max_miss.
+    `estimate_sigma_m.py` usa o mesmo padrão, então o Σm medido será coerente.
+  - Recorte com **zoom fixo** (1.5x); zoom que acompanha o tamanho do rosto fica para a
+    extensão de 8 dimensões (tamanho da caixa do Haar é ruidoso demais para usar cru).
+  - Gate desenhado em vermelho junto com μ⁻ (ambos vêm da predição).
+  - Testado só com `--no-display`/`--save`; a janela `imshow` com webcam ao vivo ainda
+    não foi conferida aqui.
 - O que funciona (Fase 3):
   - `src/tracker.py`: classe `FaceTracker(Sigma_m, q, max_miss, limiar_gate)` com
     `passo(caixas) -> dict` (chaves: `estado`, `caixa`, `aceita`, `d2`, `mu_pred`, `S`,
@@ -257,6 +290,5 @@ _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o qu
     `[px, py, vx, vy]` (blocos não-adjacentes: índices (0,2) para x, (1,3) para y).
   - Ambiente não tem `scipy`/`matplotlib` instalados ainda (só serão necessários na
     Fase 5); `numpy`, `cv2`, `pytest`, `pandas` já confirmados disponíveis.
-- Pendências: Fase 4 (`viz.py`: trajetória, elipse do gate a partir de `S`, caixa
-  tracejada no escuro, recorte automático lado a lado; `--save`). Quando a dupla tiver webcam disponível: gravar `parado.mp4` e rodar
+- Pendências: Fase 5 (`--log` CSV por quadro, `annotate.py`, `experiments.py`). Quando a dupla tiver webcam disponível: gravar `parado.mp4` e rodar
   `estimate_sigma_m.py` de verdade para obter o `Sigma_m` real a usar no filtro.

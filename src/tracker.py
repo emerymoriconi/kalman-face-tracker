@@ -75,6 +75,9 @@ class FaceTracker:
         self.limiar_gate = limiar_gate
         self.tem_trilha = False
         self.misses = 0
+        # Tamanho (w, h) da ultima caixa aceita. O filtro de 4 dimensoes so estima
+        # a posicao; o tamanho serve apenas para desenhar a caixa e o recorte.
+        self.tamanho = None
 
     def passo(self, caixas) -> dict:
         """Processa um quadro, dadas as caixas (x, y, w, h) do detector.
@@ -88,6 +91,7 @@ class FaceTracker:
           S         -- covariancia da inovacao, para desenhar o gate (ou None)
           mu        -- estimativa final do quadro (None se sem trilha)
           misses    -- quadros seguidos sem medicao
+          tamanho   -- (w, h) da ultima caixa aceita (None se sem trilha)
         """
         if not self.tem_trilha:
             return self._iniciar(caixas)
@@ -103,8 +107,10 @@ class FaceTracker:
         self.kf.init(FaceDetector.centro(caixa))  # mu = [cx, cy, 0, 0]
         self.tem_trilha = True
         self.misses = 0
+        self.tamanho = caixa[2:]
 
-        resultado.update(estado=RASTREANDO, caixa=caixa, aceita=True, mu=self.kf.mu.copy())
+        resultado.update(estado=RASTREANDO, caixa=caixa, aceita=True, mu=self.kf.mu.copy(),
+                         tamanho=self.tamanho)
         return resultado
 
     def _rastrear(self, caixas) -> dict:
@@ -124,6 +130,7 @@ class FaceTracker:
         if aceita:
             kf.correct(centros[indice])  # mu = mu⁻ + K (z - M mu⁻)
             self.misses = 0
+            self.tamanho = caixa[2:]
             estado = RASTREANDO
         else:
             # Sem medicao valida: mu = mu⁻ e Σ = Σ⁻ (basta nao chamar correct)
@@ -139,13 +146,15 @@ class FaceTracker:
             "S": S,
             "mu": kf.mu.copy(),
             "misses": self.misses,
+            "tamanho": self.tamanho,
         }
 
         if self.misses > self.max_miss:
             # Ficamos tempo demais no escuro: a estimativa nao e mais confiavel.
             self.tem_trilha = False
             self.misses = 0
-            resultado.update(estado=SEM_TRILHA, mu=None)
+            self.tamanho = None
+            resultado.update(estado=SEM_TRILHA, mu=None, tamanho=None)
 
         return resultado
 
@@ -160,4 +169,5 @@ class FaceTracker:
             "S": None,
             "mu": None,
             "misses": 0,
+            "tamanho": None,
         }

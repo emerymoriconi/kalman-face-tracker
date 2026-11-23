@@ -17,9 +17,14 @@ class FaceDetector:
     scale_factor, min_neighbors, min_size -- parametros do
     detectMultiScale; ajustaveis se o detector estiver perdendo ou
     "alucinando" rostos.
+    escala -- o quadro e reduzido por este fator antes da deteccao, e as
+    caixas sao ampliadas de volta. Com 0.5 o detector ficou ~4x mais rapido
+    (16 -> 59 deteccoes/s em 640x480) perdendo ~2% das deteccoes. Como o
+    min_size vale na imagem reduzida, com 0.5 o menor rosto e 60x60 px.
     """
 
-    def __init__(self, scale_factor=1.1, min_neighbors=5, min_size=(30, 30), caminho_cascade=None):
+    def __init__(self, scale_factor=1.1, min_neighbors=5, min_size=(30, 30), caminho_cascade=None,
+                 escala=0.5):
         caminho_cascade = str(caminho_cascade or CAMINHO_CASCADE_PADRAO)
         self.cascade = cv2.CascadeClassifier(caminho_cascade)
         if self.cascade.empty():
@@ -28,16 +33,20 @@ class FaceDetector:
         self.scale_factor = scale_factor
         self.min_neighbors = min_neighbors
         self.min_size = min_size
+        self.escala = escala
 
     def detect(self, frame):
         """Retorna uma lista de caixas (x, y, w, h) detectadas no quadro.
 
         O cascade trabalha em escala de cinza; convertemos se necessario.
+        As caixas voltam nas coordenadas do quadro original.
         """
         if frame.ndim == 3:
             cinza = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         else:
             cinza = frame
+        if self.escala != 1.0:
+            cinza = cv2.resize(cinza, None, fx=self.escala, fy=self.escala)
 
         caixas = self.cascade.detectMultiScale(
             cinza,
@@ -45,7 +54,7 @@ class FaceDetector:
             minNeighbors=self.min_neighbors,
             minSize=self.min_size,
         )
-        return [tuple(int(v) for v in caixa) for caixa in caixas]
+        return [tuple(int(round(v / self.escala)) for v in caixa) for caixa in caixas]
 
     @staticmethod
     def centro(caixa):
