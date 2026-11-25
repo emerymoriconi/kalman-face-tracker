@@ -21,9 +21,9 @@ from src.io_utils import abrir_fonte, abrir_gravador, fps_da_fonte
 from src.tracker import SEM_TRILHA, FaceTracker
 from src.viz import montar_tela
 
-# Sigma_m provisorio (desvio de ~5 px em cada eixo). Deve ser substituido pelo
-# valor medido com estimate_sigma_m.py no video parado.mp4.
-SIGMA_M_PADRAO = (25.0, 25.0)
+# Sigma_m medido com estimate_sigma_m.py em videos/parado.mp4 (373 quadros,
+# cabeca parada): var(cx) = 5.68 px^2 (sigma 2.4 px), var(cy) = 1.25 px^2 (sigma 1.1 px).
+SIGMA_M_PADRAO = (5.68, 1.25)
 
 
 def ler_argumentos() -> argparse.Namespace:

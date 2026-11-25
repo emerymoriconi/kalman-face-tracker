@@ -153,6 +153,20 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o que falta, decisões tomadas e valores de parâmetros escolhidos.)_
 
 - Fase atual: 4 concluída. Pronta para iniciar a Fase 5 (aguardando OK).
+- **Vídeos reais gravados (2026-11-24)**, câmera USB, 640x480, marcados 30 FPS:
+  `parado.mp4` (373 q.), `movimento.mp4` (581 q.), `oclusao.mp4` (619 q.). Ainda não
+  commitados (37 MB no total, cabem direto no GitHub). Repositório público:
+  github.com/emerymoriconi/kalman-face-tracker.
+- **Σm medido** (`estimate_sigma_m.py videos/parado.mp4`): `diag(5.68, 1.25)` px²,
+  agora é o `SIGMA_M_PADRAO` do `main.py`.
+- Checagem rápida (não são os resultados finais): `movimento.mp4` tem detecção em
+  todos os quadros, deslocamento de até 36 px/quadro no trecho brusco (~240–480). Com o
+  Σm real, as rejeições pelo gate são: q=0.01 → 407, q=1 → 201, q=100 → 0. `oclusao.mp4`
+  tem 9 oclusões pela mão. 4 duram 18–29 quadros (início nos quadros 71, 172, 229 e
+  483). Uma de 37 quadros (355–391) foi "salva" por uma única detecção no quadro 372.
+  4 passam de 30 quadros (43, 36, 48 e 46, nos quadros 97, 292, 412 e 552) e descartam
+  a trilha. Isso é bom para "oclusões de durações diferentes".
+  Em q=100 houve uma única rejeição (quadro 70).
 - Ambiente: usar o venv (`source .venv/Scripts/activate` no Bash). Testes: `python -m pytest -q`
   (22 passando).
 - O que funciona (Fase 4):
