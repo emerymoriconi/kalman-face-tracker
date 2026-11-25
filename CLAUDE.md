@@ -130,8 +130,8 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 - [x] **Fase 2** — `detector.py`, `record.py`, `estimate_sigma_m.py`.
 - [x] **Fase 3** — `tracker.py` (gating, misses, reinicialização) + `main.py` com webcam e vídeo.
 - [x] **Fase 4** — `viz.py`: cores, trajetória, elipse do gate, "no escuro", FPS, recorte automático lado a lado.
-- [ ] **Fase 5** — Log CSV, `annotate.py`, `experiments.py` com métricas, gráficos e tabelas.
-- [ ] **Fase 6** — README completo (instalação, como rodar com vídeo, como reproduzir os experimentos).
+- [x] **Fase 5** — Log CSV, `annotate.py`, `experiments.py` com métricas, gráficos e tabelas.
+- [x] **Fase 6** — README completo (instalação, como rodar com vídeo, como reproduzir os experimentos).
 - [ ] **Extras** — estado de 8 dimensões; predição k quadros à frente; comparação opcional com CSRT.
 
 ## 7. Como trabalhar comigo
@@ -152,7 +152,57 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 
 _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o que falta, decisões tomadas e valores de parâmetros escolhidos.)_
 
-- Fase atual: 4 concluída. Pronta para iniciar a Fase 5 (aguardando OK).
+- Fase atual: **6 concluída**. Código e repositório completos. Restam: Extras
+  (opcionais), vídeo de demonstração, relatório em PDF e o nome da dupla no README
+  (placeholder `_(nomes da dupla)_`).
+- Fase 6: `README.md` com instalação (venv em cada sistema), como rodar com vídeo e
+  webcam, legenda de cores, tabela de opções do `main.py`, reprodução dos experimentos
+  (`python experiments.py`), gravação/Σm/anotação, modelo matemático, estrutura,
+  vídeos, formato do log, desempenho. Comandos conferidos: `main.py --save --log` em
+  oclusao.mp4 = 34,8 FPS; sem gravar ~45–52 FPS.
+- Referência manual feita pela usuária: `videos/movimento_ref.csv` (59 quadros marcados)
+  e `videos/oclusao_ref.csv` (62), passo 10. Resultados finais em `results/tabelas.md`
+  (o `experiments.py` sobrescreve sempre os mesmos arquivos).
+  - RMSE (q=30), cru × filtrado nos quadros com detecção: movimento 11,36 × 11,27 px;
+    oclusão 11,82 × 11,61 px. A maior parte é **viés fixo**: o centro da caixa do Haar
+    fica ~9–10 px abaixo do centro clicado (viés y = 9,7 px no movimento e 8,4 px na
+    oclusão; x ≈ 2,5 px). Sem o viés: ~5,4 px no movimento e ~7–8 px na oclusão.
+    Não está nas tabelas, só aqui (calculado à parte).
+  - RMSE do filtro **nos quadros sem detecção** (atrás da mão), em oclusao.mp4:
+    q=0.1 → 15,5 px; q=30 → 77,1 px; q=1000 → 184,6 px. No movimento, q=0.1 tem
+    RMSE 197 px (perde o rosto).
+- O que funciona (Fase 5), com 31 testes passando:
+  - `main.py --log arq.csv` grava o log por quadro com as colunas da seção 4
+    (`linha_do_log`/`salvar_log` em `src/io_utils.py`).
+  - `annotate.py video [--passo 10]`: clique no centro do rosto em 1 de cada 10 quadros,
+    também atrás da mão. Teclas: n/espaço pula, b volta, q salva. Retoma de onde parou.
+    Grava `videos/<nome>_ref.csv` (frame, x, y). A janela/clique **não foi testada aqui**
+    (sem mouse); só as funções auxiliares.
+  - `experiments.py`: detecta uma vez por vídeo e roda o rastreador para cada q sobre as
+    mesmas caixas. Grava `results/logs/<video>_q<q>.csv`, `results/tabelas.md` (+ .csv)
+    e os gráficos `px_<video>.png`, `trajetoria_<video>.png`, `px_q_<video>.png` e
+    `varredura_q.png`. Leva cerca de 1 min.
+  - Definições das métricas: jitter = média de ‖p_t − p_{t−1}‖; var com ddof=1;
+    RMSE cru × filtrado nos mesmos quadros com detecção, mais o RMSE do filtrado nos
+    quadros sem detecção; lag = k em [−15, 15] que maximiza corr(cru(t), filtrado(t+k))
+    em px; oclusão = ≥ 5 quadros seguidos sem detecção; recuperação = 1ª detecção depois
+    da oclusão "aceita no gate" / "rejeitada" / "trilha reiniciada";
+    % preenchidos = quadros sem detecção em estado `no_escuro` / quadros sem detecção.
+- Decisões (Fase 5):
+  - **q padrão = 30** (antes 100) no `main.py`, no `FaceTracker` e no `experiments.py`.
+    Com o Σm real, a varredura (0.01 a 1000) mostrou: q ≤ 10 rejeita detecções no
+    movimento brusco (q=10 → 64, q=1 → 201); q=30 é o menor com 0 rejeições. Na oclusão,
+    o erro de μ⁻ ao reaparecer cresce com q (q=30 → 60 px, q=100 → 75, q=1000 → 260).
+  - **Três q do experimento (ii): 0.1 / 30 / 1000.** Os dois extremos falham de jeitos
+    opostos.
+  - Achados para o relatório: com a cabeça parada, a variância quase não muda com q
+    (5,3–5,7 px²), porque a cabeça "deriva" devagar e o filtro segue isso. O jitter
+    mostra a suavização (cru 1,34 → 0,34 px com q=0.01). No movimento, q=30 e q=1000
+    ficam quase iguais ao cru (lag 0): o Haar com boa luz tem pouco ruído (σ ≈ 2 px)
+    perto do movimento. O ganho do filtro aparece nas falhas (preenche 82% dos quadros
+    sem detecção) e no gate. Na oclusão, a predição às vezes "voa" (125 px na oclusão
+    71–87), porque a mão entrando desloca as últimas detecções e cria uma velocidade
+    falsa.
 - **Vídeos reais gravados (2026-11-24)**, câmera USB, 640x480, marcados 30 FPS:
   `parado.mp4` (373 q.), `movimento.mp4` (581 q.), `oclusao.mp4` (619 q.). Ainda não
   commitados (37 MB no total, cabem direto no GitHub). Repositório público:

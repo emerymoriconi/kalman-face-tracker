@@ -4,6 +4,7 @@ Exemplos:
     python main.py --source 1                      (webcam USB)
     python main.py --source videos/movimento.mp4   (video gravado)
     python main.py --source videos/oclusao.mp4 --q 1 --save results/oclusao_q1.mp4
+    python main.py --source videos/movimento.mp4 --no-display --log results/movimento.csv
 
 A janela mostra, lado a lado, o quadro com as sobreposicoes (esquerda) e o
 recorte de enquadramento automatico (direita). Tecla q fecha.
@@ -17,7 +18,7 @@ import cv2
 import numpy as np
 
 from src.detector import FaceDetector
-from src.io_utils import abrir_fonte, abrir_gravador, fps_da_fonte
+from src.io_utils import abrir_fonte, abrir_gravador, fps_da_fonte, linha_do_log, salvar_log
 from src.tracker import SEM_TRILHA, FaceTracker
 from src.viz import montar_tela
 
@@ -30,7 +31,9 @@ def ler_argumentos() -> argparse.Namespace:
     """Define e le os argumentos da linha de comando."""
     p = argparse.ArgumentParser(description="Rastreamento de rosto com filtro de Kalman.")
     p.add_argument("--source", default="0", help="indice da webcam (ex.: 1) ou caminho de um video")
-    p.add_argument("--q", type=float, default=100.0, help="intensidade do ruido de processo (Sigma_d)")
+    # q = 30: menor q que acompanhou o movimento.mp4 sem rejeitar nenhuma deteccao
+    # verdadeira (ver varredura em results/varredura_q.png).
+    p.add_argument("--q", type=float, default=30.0, help="intensidade do ruido de processo (Sigma_d)")
     p.add_argument("--max-miss", type=int, default=30, help="quadros tolerados sem medicao")
     p.add_argument("--sigma-m", type=float, nargs=2, default=SIGMA_M_PADRAO,
                    metavar=("VAR_X", "VAR_Y"), help="variancias do ruido de medicao (px^2)")
@@ -38,6 +41,7 @@ def ler_argumentos() -> argparse.Namespace:
                    help="reduz o quadro por este fator antes do detector (1 = resolucao cheia)")
     p.add_argument("--trajetoria", type=int, default=40, help="quantos pontos da trajetoria desenhar")
     p.add_argument("--save", default=None, help="grava o video de saida (lado a lado) neste arquivo")
+    p.add_argument("--log", default=None, help="grava o log CSV (uma linha por quadro) neste arquivo")
     p.add_argument("--no-display", action="store_true", help="nao abre janela (so processa)")
     return p.parse_args()
 
@@ -49,6 +53,7 @@ def main() -> None:
     rastreador = FaceTracker(np.diag(args.sigma_m), q=args.q, max_miss=args.max_miss)
     trajetoria = deque(maxlen=args.trajetoria)  # ultimos N pontos da estimativa
     gravador = None
+    linhas_log = []  # uma linha por quadro, gravada no CSV ao final
 
     n_quadros = 0
     fps = 0.0
@@ -63,6 +68,9 @@ def main() -> None:
         caixas = detector.detect(quadro)
         resultado = rastreador.passo(caixas)
         contagem[resultado["estado"]] += 1
+        if args.log:
+            t = time.perf_counter() - inicio_total
+            linhas_log.append(linha_do_log(n_quadros, t, len(caixas), resultado, fps))
         n_quadros += 1
 
         # Trajetoria: zera quando a trilha e descartada, para nao ligar duas trilhas diferentes.
@@ -95,6 +103,9 @@ def main() -> None:
         gravador.release()
         print(f"Video de saida salvo em {args.save}")
     cv2.destroyAllWindows()
+    if args.log:
+        salvar_log(args.log, linhas_log)
+        print(f"Log CSV salvo em {args.log}")
 
     duracao = time.perf_counter() - inicio_total
     print(f"Quadros processados: {n_quadros}  ({n_quadros / max(duracao, 1e-6):.1f} FPS medio)")
