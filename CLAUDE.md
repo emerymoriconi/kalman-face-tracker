@@ -153,8 +153,25 @@ para os três q. Tabelas em Markdown prontas para o relatório.
 _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o que falta, decisões tomadas e valores de parâmetros escolhidos.)_
 
 - Fase atual: **6 concluída**. Código e repositório completos. Restam: Extras
-  (opcionais), vídeo de demonstração, relatório em PDF e o nome da dupla no README
-  (placeholder `_(nomes da dupla)_`).
+  (opcionais) e vídeo de demonstração. Nomes da dupla já estão no README ("Autores").
+- **Relatório (versão de 2026-12-09)** em `relatorio/`: texto em `relatorio.md`
+  (fonte editável), `python relatorio/gerar_pdf.py` gera `relatorio.html` e
+  `relatorio.pdf` (5 páginas, fonte 11pt, sem referências) via Edge headless + KaTeX do CDN (precisa de internet e do
+  pacote `markdown`, instalado no venv e fora do requirements.txt).
+  **Regras da usuária para o relatório:** sem fotos dela (nenhum quadro de vídeo), sem
+  divisão de tarefas da dupla, manter 5 páginas, texto legível para guiar a apresentação.
+  Fundamentação **simples** (pedido da usuária em 2026-12-09: só a matemática essencial,
+  explicada em palavras; nada de dedução de Σd, χ², autovalores): D, M, Σd (intuição do
+  1/4, 1/2, 1 e do q), Σm, predição, correção (K e μ), gate d² < 9,21.
+  Só figuras/tabelas que o enunciado pede: Fig. 1 fluxograma (centralizado), Fig. 2
+  `results/px_oclusao.png` (cru × filtrado), Fig. 3 oclusão/gate, Tabelas 1–3 (experimentos
+  i, ii, iii). Legendas de figuras e tabelas centralizadas (`gerar_pdf.py`).
+  Figuras: `fluxograma.py` → `figuras/fluxograma.png`; `figura_oclusao.py` →
+  `figuras/oclusao_gate.png` (oclusão do quadro 71 no plano da imagem, refeita a partir de
+  `results/logs/oclusao_q30.csv`, com as elipses do gate dos quadros 70/72/74/76; semi-eixo
+  do gate: 20 px no q.70, 377 no q.80, 830 no q.88); gráficos vêm direto de `results/`.
+  `montar_quadros.py` (quadros reais do vídeo, com foto) **não é mais usado** no relatório.
+  Achado: no quadro 70 de oclusao.mp4 o gate rejeitou a caixa deslocada pela mão (d² = 33,2).
 - Fase 6: `README.md` com instalação (venv em cada sistema), como rodar com vídeo e
   webcam, legenda de cores, tabela de opções do `main.py`, reprodução dos experimentos
   (`python experiments.py`), gravação/Σm/anotação, modelo matemático, estrutura,
@@ -218,7 +235,7 @@ _(Atualize esta seção ao fim de cada sessão: fase atual, o que funciona, o qu
   a trilha. Isso é bom para "oclusões de durações diferentes".
   Em q=100 houve uma única rejeição (quadro 70).
 - Ambiente: usar o venv (`source .venv/Scripts/activate` no Bash). Testes: `python -m pytest -q`
-  (22 passando).
+  (31 passando).
 - O que funciona (Fase 4):
   - `src/viz.py`: `montar_tela(...)` devolve a imagem 1280x480 lado a lado (quadro anotado
     | recorte automático). Funções: `elipse_do_gate` (autovalores/autovetores de S,
