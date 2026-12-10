@@ -12,8 +12,6 @@ de videoconferência.
 
 **Autores:** Émery Freitas Moriconi e Luis Enilton Luz Oliveira
 
-![Gráfico de px(t) cru × filtrado em oclusao.mp4](results/px_oclusao.png)
-
 ---
 
 ## Instalação
